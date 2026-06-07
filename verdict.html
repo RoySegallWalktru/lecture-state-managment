@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>🍕 State Management Verdict — Hooks vs MobX vs Zustand</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel-2:#1d212b; --line:#2a2f3a;
+    --ink:#e7e9ee; --muted:#9aa3b2; --faint:#6b7280;
+    --hooks:#3b82f6; --mobx:#ec4899; --zustand:#f59e0b;
+    --tomato:#e23b3b; --basil:#4caf50; --crust:#e8b04b;
+    --good:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:radial-gradient(1200px 600px at 80% -10%,#1b2030 0,var(--bg) 55%);
+    color:var(--ink); font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:48px 24px 96px}
+  header.hero{
+    text-align:center; padding:28px 0 8px;
+  }
+  .hero h1{font-size:clamp(28px,5vw,46px); margin:0 0 8px; letter-spacing:-.02em}
+  .hero p{color:var(--muted); max-width:680px; margin:0 auto; font-size:17px}
+  .badges{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:22px 0 8px}
+  .badge{
+    display:inline-flex; align-items:center; gap:7px; background:var(--panel);
+    border:1px solid var(--line); border-radius:999px; padding:7px 14px; font-size:13px; color:var(--muted)
+  }
+  .badge b{color:var(--ink)}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .dot.green{background:var(--good)} .dot.h{background:var(--hooks)} .dot.m{background:var(--mobx)} .dot.z{background:var(--zustand)}
+
+  section{margin-top:54px}
+  .eyebrow{font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--tomato); font-weight:700; margin:0 0 6px}
+  h2{font-size:26px; margin:0 0 6px; letter-spacing:-.01em}
+  .sub{color:var(--muted); margin:0 0 22px; max-width:760px}
+
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:22px}
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:16px}
+  @media(max-width:780px){.grid3{grid-template-columns:1fr}}
+
+  /* approach chips */
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 18px;font-size:14px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+
+  /* 3x3 matrix */
+  table.matrix{width:100%; border-collapse:separate; border-spacing:0; font-size:14.5px}
+  table.matrix th, table.matrix td{padding:14px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line)}
+  table.matrix thead th{font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--faint); border-bottom:1px solid var(--line)}
+  table.matrix tbody th{font-weight:700; color:var(--ink); white-space:nowrap; width:150px}
+  table.matrix td code{background:var(--panel-2); padding:2px 6px; border-radius:6px; font-size:12.5px; color:#cdd3e0}
+  .scen{font-size:12px;color:var(--faint);font-weight:600}
+  .col-h{border-top:3px solid var(--hooks)} .col-m{border-top:3px solid var(--mobx)} .col-z{border-top:3px solid var(--zustand)}
+
+  /* data table */
+  table.data{width:100%; border-collapse:collapse; font-size:14px}
+  table.data th, table.data td{padding:10px 12px; border-bottom:1px solid var(--line); text-align:right}
+  table.data th:first-child, table.data td:first-child{text-align:left}
+  table.data thead th{color:var(--faint); font-size:12px; text-transform:uppercase; letter-spacing:.06em}
+  table.data tbody tr:hover{background:var(--panel-2)}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  .pill.yes{background:rgba(34,197,94,.14);color:#7ee2a8}
+  .pill.no{background:rgba(239,68,68,.14);color:#f4a3a3}
+  .win{color:var(--good);font-weight:700}
+  .mini{display:inline-block;height:7px;border-radius:4px;vertical-align:middle;margin-left:8px}
+
+  /* ease bar charts */
+  .axis{margin-bottom:26px}
+  .axis h3{margin:0 0 4px;font-size:18px}
+  .axis .why{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+  .bar-row{display:grid;grid-template-columns:96px 1fr 46px;align-items:center;gap:14px;margin:10px 0}
+  .bar-row .name{font-weight:600;font-size:14px}
+  .track{background:var(--panel-2);border-radius:8px;height:22px;overflow:hidden;border:1px solid var(--line)}
+  .fill{height:100%;border-radius:8px 0 0 8px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:11px;color:#0b0d12;font-weight:800}
+  .fill.h{background:linear-gradient(90deg,#2563eb,#60a5fa)}
+  .fill.m{background:linear-gradient(90deg,#be185d,#f472b6)}
+  .fill.z{background:linear-gradient(90deg,#b45309,#fbbf24)}
+  .score{font-variant-numeric:tabular-nums;font-weight:700;text-align:right;color:var(--ink)}
+  .crown{font-size:12px}
+
+  /* curve */
+  .curve-wrap{display:grid;grid-template-columns:1.3fr .9fr;gap:24px;align-items:center}
+  @media(max-width:780px){.curve-wrap{grid-template-columns:1fr}}
+  svg{width:100%;height:auto;background:var(--panel-2);border-radius:12px;border:1px solid var(--line)}
+  .takeaway li{margin:8px 0;color:var(--muted)}
+  .takeaway b{color:var(--ink)}
+
+  /* per scenario verdict */
+  .verdict-card{position:relative;overflow:hidden}
+  .verdict-card .tag{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:700}
+  .verdict-card h3{margin:6px 0 2px;font-size:19px}
+  .verdict-card .winner{display:inline-flex;align-items:center;gap:8px;margin:10px 0;padding:6px 12px;border-radius:999px;font-weight:800;font-size:14px}
+  .winner.h{background:rgba(59,130,246,.15);color:#9cc4ff}
+  .winner.m{background:rgba(236,72,153,.15);color:#f7a8d3}
+  .winner.z{background:rgba(245,158,11,.15);color:#fcd692}
+  .verdict-card p{color:var(--muted);font-size:14px;margin:6px 0 0}
+  .verdict-card .runner{font-size:12.5px;color:var(--faint);margin-top:10px}
+
+  /* evidence callouts */
+  .ev{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:780px){.ev{grid-template-columns:1fr}}
+  .ev .item{background:var(--panel-2);border:1px solid var(--line);border-left-width:3px;border-radius:10px;padding:14px 16px}
+  .ev .item.h{border-left-color:var(--hooks)} .ev .item.m{border-left-color:var(--mobx)} .ev .item.z{border-left-color:var(--zustand)}
+  .ev .item .lbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+  .ev .item.h .lbl{color:#9cc4ff} .ev .item.m .lbl{color:#f7a8d3} .ev .item.z .lbl{color:#fcd692}
+  .ev .item code{display:block;background:#0c0e13;border:1px solid var(--line);border-radius:7px;padding:8px 10px;margin-top:8px;font-size:12px;color:#cdd3e0;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .ev .item p{margin:0;color:var(--muted);font-size:13.5px}
+
+  /* final verdict banner */
+  .final{background:linear-gradient(135deg,#1e2330,#181c25);border:1px solid var(--line);border-radius:18px;padding:30px}
+  .final .big{font-size:20px;line-height:1.5}
+  .final .big b.h{color:#9cc4ff} .final .big b.m{color:#f7a8d3} .final .big b.z{color:#fcd692}
+  .rule-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
+  @media(max-width:780px){.rule-grid{grid-template-columns:1fr 1fr}}
+  .rule{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .rule .k{font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em}
+  .rule .v{font-weight:800;font-size:16px;margin-top:6px}
+  .rule .v.h{color:#9cc4ff} .rule .v.m{color:#f7a8d3} .rule .v.z{color:#fcd692} .rule .v.q{color:#7ee2a8}
+
+  footer{margin-top:60px;text-align:center;color:var(--faint);font-size:13px}
+  .hr{height:1px;background:var(--line);margin:0;border:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <h1>🍕 State Management — The Verdict</h1>
+    <p>One pizza shop, three scenarios, each built three ways. <b>TanStack Query</b> sits under every server read/write and <b>useActionState</b> drives form submits, so the only variable between the three is how each holds <em>client</em> state.</p>
+    <div class="badges">
+      <span class="badge"><span class="dot green"></span><b>50/50</b> tests passing</span>
+      <span class="badge"><b>13</b> test files</span>
+      <span class="badge"><span class="dot" style="background:#7ee2a8"></span>TanStack Query + useActionState layered in</span>
+      <span class="badge"><span class="dot h"></span>Hooks <span class="dot m"></span>MobX <span class="dot z"></span>Zustand</span>
+      <span class="badge">Updated <b>2026-06-07</b></span>
+    </div>
+  </header>
+
+  <!-- TLDR -->
+  <section>
+    <div class="card">
+      <p class="eyebrow">TL;DR</p>
+      <p class="big" style="font-size:19px;line-height:1.55;margin:0">
+        There is <b>no single winner</b> — match the tool to the <b>shape of the state</b>.
+        <b style="color:#7ee2a8">TanStack Query</b> owns all server data, <b style="color:#9cc4ff">Hooks + useActionState</b>
+        own local state &amp; form submits, <b style="color:#f7a8d3">MobX</b> is the specialist for deeply nested domains
+        (with just one dependency), and <b style="color:#fcd692">Zustand</b> is a great tiny global store — <em>if</em> you respect
+        its <b>selector footgun</b>. Fetching, notably, isn't a state-storage problem at all — TanStack Query handles it, not any of the three.
+      </p>
+    </div>
+  </section>
+
+  <!-- 3x3 MAP -->
+  <section>
+    <p class="eyebrow">The landscape</p>
+    <h2>Nine implementations at a glance</h2>
+    <p class="sub">Three scenarios (rows) × three approaches (columns). Each cell is how that approach solves that problem.</p>
+    <div class="card" style="overflow-x:auto">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th></th>
+            <th class="col-h">React Hooks</th>
+            <th class="col-m">MobX</th>
+            <th class="col-z">Zustand</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Order Form<br><span class="scen">fields + useActionState submit</span></th>
+            <td><code>useReducer</code> + Context for fields; <b>useActionState</b> submit, errors in <code>useMemo</code></td>
+            <td><code>class</code> + <code>makeAutoObservable</code> fields (cached computeds); same useActionState submit</td>
+            <td><code>create()</code> + selectors for fields; same useActionState submit — no Provider</td>
+          </tr>
+          <tr>
+            <th>Data Fetching<br><span class="scen">all via TanStack Query</span></th>
+            <td><b>TSQ</b> in Context — no <code>useState</code>/<code>useRef</code>/<code>AbortController</code> machine needed</td>
+            <td><b>TSQ</b> → store via a bridge; no <code>runInAction</code> (the await lives in TSQ, not the store)</td>
+            <td><b>TSQ</b> → store via a bridge; components select status/pizzas/error</td>
+          </tr>
+          <tr>
+            <th>Pizza Cart<br><span class="scen">5 levels deep + live total</span></th>
+            <td>hand-written immutable spread — flipping one flag rebuilds <b>5 layers</b> 😖</td>
+            <td>nested observable classes; mutate the deepest leaf in place 😎</td>
+            <td>Immer draft makes the 5-level write a <b>one-liner</b> 🙂</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- HARD DATA -->
+  <section>
+    <p class="eyebrow">Measured, not guessed</p>
+    <h2>The numbers from the current code</h2>
+    <p class="sub">Lines of implementation code, file count, and lines of test — counted from the source today. Lower is leaner. <span style="color:#fcd692">Amber bars</span> scale code size within each scenario.</p>
+    <div class="card" style="overflow-x:auto">
+      <table class="data">
+        <thead>
+          <tr><th>Scenario</th><th>Approach</th><th>Code lines</th><th>Files</th><th>Test lines</th><th>Store testable in isolation?</th></tr>
+        </thead>
+        <tbody>
+          <tr><td rowspan="3">Order Form</td><td>Hooks</td><td>225<span class="mini" style="width:100px;background:var(--hooks)"></span></td><td>4</td><td>0</td><td><span class="pill no">No — fields live in-component</span></td></tr>
+          <tr><td>MobX</td><td>217<span class="mini" style="width:96px;background:var(--mobx)"></span></td><td>5</td><td>44</td><td><span class="pill yes">Yes — new FormStore()</span></td></tr>
+          <tr><td>Zustand</td><td class="win">182<span class="mini" style="width:81px;background:var(--zustand)"></span></td><td>4</td><td>28</td><td><span class="pill yes">Yes — getState()</span></td></tr>
+
+          <tr><td rowspan="3">Data Fetching</td><td>Hooks</td><td class="win">103<span class="mini" style="width:72px;background:var(--hooks)"></span></td><td>4</td><td>0</td><td><span class="pill yes">N/A — it's just TSQ</span></td></tr>
+          <tr><td>MobX</td><td>144<span class="mini" style="width:100px;background:var(--mobx)"></span></td><td>5</td><td>33</td><td><span class="pill yes">Yes — setters</span></td></tr>
+          <tr><td>Zustand</td><td>113<span class="mini" style="width:78px;background:var(--zustand)"></span></td><td>4</td><td>30</td><td><span class="pill yes">Yes — setters</span></td></tr>
+
+          <tr><td rowspan="3">Pizza Cart</td><td>Hooks</td><td>297<span class="mini" style="width:100px;background:var(--hooks)"></span></td><td>8</td><td>49</td><td><span class="pill yes">Yes — pure reducer</span></td></tr>
+          <tr><td>MobX</td><td>279<span class="mini" style="width:94px;background:var(--mobx)"></span></td><td>8</td><td>45</td><td><span class="pill yes">Yes</span></td></tr>
+          <tr><td>Zustand</td><td class="win">251<span class="mini" style="width:85px;background:var(--zustand)"></span></td><td>7</td><td>32</td><td><span class="pill yes">Yes — but singleton needs reset</span></td></tr>
+
+          <tr style="border-top:2px solid var(--line)"><td><b>Totals</b></td><td><b>Hooks</b></td><td><b>625</b></td><td><b>16</b></td><td><b>49</b></td><td>—</td></tr>
+          <tr><td></td><td><b>MobX</b></td><td><b>640</b></td><td><b>18</b></td><td><b>122</b></td><td>—</td></tr>
+          <tr><td></td><td><b>Zustand</b></td><td class="win"><b>546</b></td><td class="win"><b>15</b></td><td><b>90</b></td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="sub" style="margin-top:12px;font-size:13px">
+      Server/submit code lives in shared layers (<code>shared/query.ts</code>, 65 lines, counted once; React's
+      <code>useActionState</code>), so these counts are <em>client-state only</em>. For fetch, <b style="color:var(--ink)">Hooks is the
+      leanest</b> (103 lines) — reading TanStack Query directly needs no store glue — while <b style="color:var(--ink)">MobX/Zustand are
+      larger there</b> because the "feed the store" bridge adds code (copying server data into a store is rarely worth it). Across all
+      scenarios Zustand is fewest lines — but that's its <b style="color:var(--ink)">shallowest win</b>: those totals already include ~32
+      lines of TypeScript <code>interface</code> Zustand must declare (MobX declares <b>none</b> — the class is the type) and they
+      <em>exclude</em> the 12 <code>beforeEach</code> resets its global singleton forces in tests (MobX needs zero). Count both and
+      "fewest lines" stops meaning "least ceremony."
+    </p>
+  </section>
+
+  <!-- THREE AXES -->
+  <section>
+    <p class="eyebrow">What you actually asked</p>
+    <h2>Easier to write: implement · test · cognitive load</h2>
+    <p class="sub">Scored 0–5 (higher = easier), grounded in the code above. The crown 👑 marks the winner of each axis.</p>
+
+    <div class="card">
+      <div class="axis">
+        <h3>⚙️ Easiest to implement</h3>
+        <p class="why">Fewest lines <em>and</em> fewest gotchas for the client state each still owns. Zustand's Immer draft makes the nested cart a one-liner; Hooks pay the immutability tax (the spread pyramid).</p>
+        <div class="bar-row"><span class="name">Zustand <span class="crown">👑</span></span><div class="track"><div class="fill z" style="width:90%">leanest</div></div><span class="score">4.5</span></div>
+        <div class="bar-row"><span class="name">MobX</span><div class="track"><div class="fill m" style="width:70%"></div></div><span class="score">3.5</span></div>
+        <div class="bar-row"><span class="name">Hooks</span><div class="track"><div class="fill h" style="width:54%"></div></div><span class="score">2.7</span></div>
+      </div>
+
+      <hr class="hr" style="margin:18px 0">
+
+      <div class="axis">
+        <h3>🧪 Easiest to test</h3>
+        <p class="why">MobX gives a fresh <code>new Store()</code> per test — no React, no shared state. Zustand tests via <code>getState()</code> but the singleton needs a <code>beforeEach</code> reset. Hooks are great as a pure reducer, painful when state lives in the component.</p>
+        <div class="bar-row"><span class="name">MobX <span class="crown">👑</span></span><div class="track"><div class="fill m" style="width:94%">isolated</div></div><span class="score">4.7</span></div>
+        <div class="bar-row"><span class="name">Zustand</span><div class="track"><div class="fill z" style="width:86%"></div></div><span class="score">4.3</span></div>
+        <div class="bar-row"><span class="name">Hooks</span><div class="track"><div class="fill h" style="width:60%"></div></div><span class="score">3.0</span></div>
+      </div>
+
+      <hr class="hr" style="margin:18px 0">
+
+      <div class="axis">
+        <h3>🧠 Lowest cognitive load <span style="font-size:13px;color:var(--faint)">(no clear winner — each has a tax)</span></h3>
+        <p class="why">Zustand's API is tiny, but its <b>selector model is a footgun</b>: the intuitive "grab the store and destructure" subscribes you to everything, and returning an object re-renders every render unless you remember <code>useShallow</code>. MobX is the most "magic" (observable/computed/action) — yet <code>store.x</code> access matches how people think. Hooks add zero new concepts for small state, but pile load on you as it grows.</p>
+        <div class="bar-row"><span class="name">Zustand</span><div class="track"><div class="fill z" style="width:76%">tiny API · sharp edge</div></div><span class="score">3.8</span></div>
+        <div class="bar-row"><span class="name">MobX</span><div class="track"><div class="fill m" style="width:70%"></div></div><span class="score">3.5</span></div>
+        <div class="bar-row"><span class="name">Hooks</span><div class="track"><div class="fill h" style="width:60%"></div></div><span class="score">3.0*</span></div>
+      </div>
+      <p style="color:var(--faint);font-size:12.5px;margin:4px 0 0">* Hooks' load is <b>bimodal</b> (lowest for trivial state, highest when nested). Zustand only edges ahead <em>if</em> you follow the atomic-selector rule this repo uses — get it wrong and it silently over-renders. No free lunch here.</p>
+    </div>
+  </section>
+
+  <!-- THE CURVE -->
+  <section>
+    <p class="eyebrow">The real insight</p>
+    <h2>Cognitive load is a curve, not a number</h2>
+    <p class="sub">How much you must hold in your head changes with the complexity of the state. This is the crux of choosing a tool.</p>
+    <div class="card curve-wrap">
+      <svg viewBox="0 0 600 290" role="img" aria-label="Cognitive load vs state complexity">
+        <!-- grid -->
+        <line x1="60" y1="30" x2="60" y2="250" stroke="#2a2f3a"/>
+        <line x1="60" y1="250" x2="575" y2="250" stroke="#2a2f3a"/>
+        <!-- y label -->
+        <text x="18" y="44" fill="#9aa3b2" font-size="11">high</text>
+        <text x="20" y="248" fill="#9aa3b2" font-size="11">low</text>
+        <text x="14" y="150" fill="#6b7280" font-size="11" transform="rotate(-90 14 150)">cognitive load →</text>
+        <!-- x ticks -->
+        <text x="120" y="270" fill="#9aa3b2" font-size="12" text-anchor="middle">local (form)</text>
+        <text x="320" y="270" fill="#9aa3b2" font-size="12" text-anchor="middle">shared / global</text>
+        <text x="500" y="270" fill="#9aa3b2" font-size="12" text-anchor="middle">deeply nested (cart)</text>
+        <text x="318" y="287" fill="#6b7280" font-size="11" text-anchor="middle">state complexity →</text>
+
+        <!-- Hooks: starts lowest, climbs steeply -->
+        <polyline points="120,224 320,96 500,65" fill="none" stroke="#3b82f6" stroke-width="3"/>
+        <circle cx="120" cy="224" r="5" fill="#3b82f6"/><circle cx="320" cy="96" r="5" fill="#3b82f6"/><circle cx="500" cy="65" r="5" fill="#3b82f6"/>
+        <!-- MobX: high-ish but flat -->
+        <polyline points="120,127 320,118 500,153" fill="none" stroke="#ec4899" stroke-width="3"/>
+        <circle cx="120" cy="127" r="5" fill="#ec4899"/><circle cx="320" cy="118" r="5" fill="#ec4899"/><circle cx="500" cy="153" r="5" fill="#ec4899"/>
+        <!-- Zustand: low, gentle -->
+        <polyline points="120,228 320,219 500,180" fill="none" stroke="#f59e0b" stroke-width="3"/>
+        <circle cx="120" cy="228" r="5" fill="#f59e0b"/><circle cx="320" cy="219" r="5" fill="#f59e0b"/><circle cx="500" cy="180" r="5" fill="#f59e0b"/>
+
+        <!-- legend -->
+        <circle cx="385" cy="42" r="5" fill="#3b82f6"/><text x="396" y="46" fill="#e7e9ee" font-size="12">Hooks</text>
+        <circle cx="455" cy="42" r="5" fill="#ec4899"/><text x="466" y="46" fill="#e7e9ee" font-size="12">MobX</text>
+        <circle cx="520" cy="42" r="5" fill="#f59e0b"/><text x="531" y="46" fill="#e7e9ee" font-size="12">Zustand</text>
+      </svg>
+      <ul class="takeaway" style="list-style:none;padding:0;margin:0">
+        <li><b style="color:#9cc4ff">Hooks</b> — start lowest (you already know React), but climb <b>steepest</b>: manual immutability, dep-arrays, stale-closure traps.</li>
+        <li><b style="color:#f7a8d3">MobX</b> — start <b>high</b> (a whole reactivity model to learn), then stay <b>flat</b>: the deep cart is still just <code>half.toggleExtra(id)</code>.</li>
+        <li><b style="color:#fcd692">Zustand</b> — low and gentle <em>if</em> you use atomic selectors; the <b>footgun</b> spikes it the moment you destructure or return an object.</li>
+        <li style="margin-top:8px;color:var(--muted)">Server-data complexity sits off this curve entirely — <b style="color:#7ee2a8">TanStack Query</b> absorbs it for all three, which is exactly why it's the right tool there.</li>
+        <li style="margin-top:8px;color:var(--ink)">The lines <b>cross</b>. Pick by where your state lives on the x-axis.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- PER-SCENARIO VERDICT -->
+  <section>
+    <p class="eyebrow">The call, scenario by scenario</p>
+    <h2>Which one wins each problem</h2>
+    <div class="grid3">
+      <div class="card verdict-card">
+        <span class="tag">Scenario 1 · local + submit</span>
+        <h3>Order Form</h3>
+        <span class="winner h">🏆 Hooks + useActionState</span>
+        <p>Field state is local — <code>useReducer</code> + Context, no dependency. React 19's <code>useActionState</code> + <code>useFormStatus</code> own the submit/pending lifecycle for all three, so a store adds nothing here. The server write is a TSQ mutation.</p>
+        <p class="runner">Reach for a store only when the form's data is shared far outside the form.</p>
+      </div>
+      <div class="card verdict-card">
+        <span class="tag">Scenario 2 · server data</span>
+        <h3>Data Fetching</h3>
+        <span class="winner" style="background:rgba(126,226,168,.15);color:#7ee2a8">🏆 TanStack Query</span>
+        <p>Fetching is a <em>caching</em> problem, not a storage one — cache, dedupe, refetch, abort, stale handling. All three fetch through TSQ and merely integrate it; the Hooks version needs no abort machine, and MobX needs no <code>runInAction</code>.</p>
+        <p class="runner">The three stores only show <em>how</em> to feed server data in — and that copying it into a store buys little.</p>
+      </div>
+      <div class="card verdict-card">
+        <span class="tag">Scenario 3 · deeply nested</span>
+        <h3>Pizza Cart</h3>
+        <span class="winner m">🏆 MobX</span>
+        <p>Exactly what MobX is built for. Mutating nested observables in place + auto-cached computeds erase the immutable-update tax — shortest, most readable deep code, with <b>one</b> dependency.</p>
+        <p class="runner">Very close 2nd: Zustand + Immer — but that's <b>two</b> deps for the same job, plus the selector footgun and a global singleton that leaks as you scale. Hooks' hand-rolled reducer is correct but the most painful.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHERE ZUSTAND LANDS -->
+  <section>
+    <div class="card" style="border-left:3px solid var(--zustand)">
+      <p class="eyebrow" style="color:var(--zustand)">Read the scoreboard</p>
+      <h2 style="font-size:22px;margin-bottom:6px">Zustand wins no scenario here — and that's the point</h2>
+      <p class="sub" style="margin-bottom:16px">It's the fewest lines to <em>write</em>, but "least code" isn't "best fit." The three crowns go to
+        <b style="color:#9cc4ff">Hooks + useActionState</b>, <b style="color:#7ee2a8">TanStack Query</b>, and <b style="color:#f7a8d3">MobX</b>.
+        Zustand is a close second on the cart — never first. Two costs <b>compound</b> as an app grows:</p>
+      <ul style="color:var(--muted);margin:0;padding-left:20px;line-height:1.75">
+        <li><b style="color:var(--ink)">The selector footgun</b> — the intuitive destructure / object-select re-renders on everything unless you reach for <code>useShallow</code>.</li>
+        <li><b style="color:var(--ink)">Global by default</b> — <code>create()</code> is one module-level singleton for the whole app, and <b>leaks wait in the bushes</b>:
+          the Zustand tests here need a <code>beforeEach</code> reset (the MobX tests need none), SSR shares one store across requests, and mounting a
+          feature twice shares its state. You <em>can</em> scope it with a store factory + Context — but that's exactly the Provider ceremony its pitch avoids.</li>
+      </ul>
+      <p style="color:var(--muted);margin:16px 0 0">MobX here is <code>useState(() =&gt; new Store())</code> <b>per Provider</b> — each subtree gets its own instance, so nothing
+        leaks and the cost stays flat as state grows deeper. That's why the complex/growing case tilts to <b style="color:#f7a8d3">MobX</b>.</p>
+      <p style="color:var(--muted);margin:12px 0 0"><b style="color:var(--ink)">And beware the "but it's great for simple state" escape hatch.</b>
+        Keeping things simple is <em>hard</em> — simplicity is a property you pay to keep, and UIs only accrete complexity. The tool you pick <em>because</em> it
+        was simple becomes the thing you fight: you don't re-architect, you <b>work around it</b> — more stores, <code>useShallow</code>, Immer, a store-factory to
+        scope it. That's the simple-tool tax <em>plus</em> a workaround tax. The real question is never "is this simple now?" but <b style="color:var(--ink)">"is this
+        state on a trajectory to grow?"</b> — and we're optimistically wrong about that. Reserve Zustand for genuinely <em>terminal</em> state (a theme flag, an
+        auth blob); for anything in the evolving domain, bet on what scales <em>now</em>, because you won't keep it simple later.</p>
+    </div>
+  </section>
+
+  <!-- EVIDENCE -->
+  <section>
+    <p class="eyebrow">Receipts</p>
+    <h2>The code that drives the verdict</h2>
+    <p class="sub">The exact spots in the current source that make each axis land where it does.</p>
+    <div class="ev">
+      <div class="item" style="border-left-color:#7ee2a8">
+        <div class="lbl" style="color:#7ee2a8">Server layer — TanStack Query</div>
+        <p>One module touches the network; all nine implementations consume it. Server data is a caching problem, given its own tool.</p>
+        <code>shared/query.ts → useMenuQuery / useToppingsQuery / usePlaceOrder</code>
+      </div>
+      <div class="item" style="border-left-color:#7ee2a8">
+        <div class="lbl" style="color:#7ee2a8">Form submit — useActionState</div>
+        <p>The submit lifecycle is a React 19 form action; <code>useFormStatus()</code> gives children the pending state with no prop-drilling and no <code>status</code> field.</p>
+        <code>form/*/index.tsx → useActionState(action, null) + &lt;form action&gt;</code>
+      </div>
+      <div class="item h">
+        <div class="lbl">Hooks — the pain (pizza)</div>
+        <p>Flipping one <code>extra</code> flag rebuilds five object layers by hand. This friction is the whole motivation.</p>
+        <code>cartReducer.ts → toggleExtra: a 5-level spread pyramid</code>
+      </div>
+      <div class="item h">
+        <div class="lbl">Hooks — no async machine (fetch)</div>
+        <p>No <code>useState</code>/<code>useRef</code>/<code>AbortController</code> dance at all — TanStack Query owns loading/error/refetch/abort; the Context just exposes the query.</p>
+        <code>MenuContext.tsx → return useMenuQuery(...)</code>
+      </div>
+      <div class="item m">
+        <div class="lbl">MobX — no runInAction (fetch)</div>
+        <p>MobX normally needs <code>runInAction</code> after an <code>await</code>; here the await lives in TanStack Query, not the store, so the store just holds what it's fed.</p>
+        <code>MenuStore.ts → applyQuery(status, pizzas, error)</code>
+      </div>
+      <div class="item m">
+        <div class="lbl">MobX — the magic to learn</div>
+        <p>Derivations called during render must be excluded from auto-action classification, or they run untracked.</p>
+        <code>makeAutoObservable(this, { errorFor:false, subtotalFor:false })</code>
+      </div>
+      <div class="item m">
+        <div class="lbl">MobX — scoped per Provider</div>
+        <p>Each Provider builds its own store, so instances never share state and the tests need no reset. Scales to N independent instances cleanly.</p>
+        <code>useState(() =&gt; new CartStore())  // fresh per subtree</code>
+      </div>
+      <div class="item z">
+        <div class="lbl">Zustand — the win (pizza)</div>
+        <p>The deepest update is a single property assignment on an Immer draft — yet snapshots stay immutable. (Needs the Immer dep.)</p>
+        <code>store.ts → topping.extra = !topping.extra</code>
+      </div>
+      <div class="item z">
+        <div class="lbl">Zustand — the footgun</div>
+        <p>A <em>primitive</em> selector is fine. But the intuitive object/destructure move re-renders on everything unless you remember <code>useShallow</code> — the wrong instinct is the default.</p>
+        <code>useStore(s =&gt; ({a, b}))  // re-renders every render ⚠️</code>
+      </div>
+      <div class="item z">
+        <div class="lbl">Zustand — global by default</div>
+        <p><code>create()</code> is one module singleton. Proof it leaks: the tests need a reset between cases (MobX's <code>new Store()</code> tests don't); SSR shares it across requests.</p>
+        <code>beforeEach(() =&gt; useStore.getState().reset())  // or it bleeds ⚠️</code>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL -->
+  <section>
+    <p class="eyebrow">Bottom line</p>
+    <h2>Match the tool to the state</h2>
+    <div class="final">
+      <p class="big">
+        <b style="color:#7ee2a8">TanStack Query</b> owns all server data; <b class="h">Hooks + useActionState</b> own the small and local;
+        <b class="m">MobX</b> is the flat-cost specialist for deeply nested domains (and does it with <em>one</em> dependency);
+        <b class="z">Zustand</b> is a great tiny global store <em>if</em> you respect its selector footgun, accept a second dep (Immer)
+        for nested writes, and watch its global-singleton default (it leaks across tests/SSR/instances unless you scope it). No single default — match the tool to where the state is <em>heading</em>, not just where it sits today.
+      </p>
+      <div class="rule-grid">
+        <div class="rule"><div class="k">Server data (read/write)</div><div class="v q">TanStack Query</div></div>
+        <div class="rule"><div class="k">Local state + submit</div><div class="v h">Hooks + useActionState</div></div>
+        <div class="rule"><div class="k">Rich nested / derived</div><div class="v m">MobX · 1 dep</div></div>
+        <div class="rule"><div class="k">Tiny global store</div><div class="v z">Zustand · mind selectors</div></div>
+      </div>
+      <p style="color:var(--muted);font-size:13px;margin:18px 0 0">
+        <b style="color:var(--ink)">Supply-chain lens:</b> dependencies are attack surface. Hooks add 0, MobX 1 (native nested writes),
+        Zustand 2 (<code>zustand</code> + <code>immer</code>). TanStack Query is one shared dep that earns its keep across every scenario.
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    TanStack Query owns all server I/O and forms use useActionState — 9 implementations, 50 passing tests — 2026-06-07.<br>
+    Companion to the “State Management: A History of Pain” lecture. Open this file in any browser.
+  </footer>
+
+</div>
+</body>
+</html>
